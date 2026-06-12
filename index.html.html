@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lật Bài Cùng PLAYTOGETHER</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            padding: 15px;
+            min-height: 100vh;
+        }
+        header {
+            text-align: center;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #1e293b;
+            margin-bottom: 15px;
+        }
+        header h1 { font-size: 24px; color: #22c55e; text-transform: uppercase; letter-spacing: 0.5px; }
+        header p { font-size: 13px; color: #94a3b8; margin-top: 4px; }
+
+        .container { display: flex; gap: 20px; max-width: 1400px; margin: 0 auto; }
+
+        /* Cột trái: Kho thẻ */
+        .sidebar {
+            width: 280px;
+            background: #1e293b;
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+            height: fit-content;
+        }
+        .sidebar-title {
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+            color: #f43f5e;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            border-bottom: 1px dashed #334155;
+            padding-bottom: 10px;
+        }
+        .card-list {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .card-item {
+            aspect-ratio: 1/1; /* Ô vuông hoàn hảo */
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            transition: all 0.2s ease;
+            border: 2px solid rgba(255,255,255,0.05);
+            padding: 6px;
+            background: #151f32;
+        }
+        .card-item:hover { transform: scale(1.05); border-color: #22c55e; box-shadow: 0 4px 12px rgba(34, 197, 94, 0.15); }
+        .card-item:active { cursor: grabbing; }
+        
+        .card-img { 
+            width: 95px; 
+            height: 95px; 
+            object-fit: contain; 
+            pointer-events: none;
+        }
+        
+        /* XÓA HOÀN TOÀN KHÔNG CHO HIỆN TÊN THẺ */
+        .card-name { display: none !important; } 
+
+        /* Cột phải: Khu vực bảng */
+        .main-content { flex: 1; }
+        .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px; }
+        .tab-btn {
+            background: #1e293b;
+            color: #94a3b8;
+            border: 1px solid #334155;
+            padding: 8px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+            transition: 0.15s;
+        }
+        .tab-btn:hover { background: #2d3d52; color: #f8fafc; }
+        .tab-btn.active { background: #22c55e; color: white; border-color: #22c55e; }
+        
+        .reset-area { margin-bottom: 15px; }
+        .reset-btn {
+            width: 100%;
+            padding: 12px;
+            background: #f43f5e;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: 0.15s;
+        }
+        .reset-btn:hover { filter: brightness(1.1); box-shadow: 0 4px 12px rgba(244, 63, 94, 0.2); }
+
+        .board-container {
+            background: #151f32;
+            border: 2px solid #334155;
+            border-radius: 12px;
+            padding: 20px;
+            min-height: 400px;
+            display: none;
+            overflow-x: auto;
+        }
+        .board-container.active { display: block; }
+
+        .grid-table { margin: 0 auto; border-spacing: 12px; border-collapse: separate; }
+        .cell {
+            width: 110px; 
+            height: 110px; 
+            background: rgba(15, 23, 42, 0.6);
+            border: 2px dashed #475569;
+            border-radius: 10px;
+            position: relative;
+            transition: all 0.15s ease;
+        }
+        .cell.hover { border-color: #22c55e; background: rgba(34, 197, 94, 0.08); transform: scale(1.02); }
+
+        /* Thẻ đã đặt vào bảng */
+        .placed-card {
+            width: 100%; height: 100%;
+            position: absolute; top: 0; left: 0;
+            border-radius: 8px;
+            display: flex;
+            align-items: center; justify-content: center;
+            cursor: pointer;
+            background: #1e293b;
+            border: 1px solid #475569;
+            animation: pop 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+            padding: 6px;
+        }
+        .placed-card .close {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(244, 63, 94, 0.9);
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-size: 32px; font-weight: bold;
+            opacity: 0; transition: opacity 0.15s ease; border-radius: 8px;
+            z-index: 10;
+        }
+        .placed-card:hover .close { opacity: 1; }
+
+        @keyframes pop {
+            0% { transform: scale(0.85); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Lật Bài Cùng PLAYTOGETHER</h1>
+        <p>Kéo ảnh từ bên trái ➔ Thả vào ô trống bên phải. Click trực tiếp vào ô đã thả để XÓA NHANH.</p>
+    </header>
+
+    <div class="container">
+        <div class="sidebar">
+            <div class="sidebar-title">Kho Thẻ Game</div>
+            <div class="card-list">
+                <div class="card-item" draggable="true" data-img="mattroi.png">
+                    <img class="card-img" src="mattroi.png" alt="Mặt trời">
+                </div>
+                <div class="card-item" draggable="true" data-img="tiaset.png">
+                    <img class="card-img" src="tiaset.png" alt="Tia sét">
+                </div>
+                <div class="card-item" draggable="true" data-img="maymua.png">
+                    <img class="card-img" src="maymua.png" alt="Mây mưa">
+                </div>
+                <div class="card-item" draggable="true" data-img="kinhlup.png">
+                    <img class="card-img" src="kinhlup.png" alt="Kính lúp">
+                </div>
+                <div class="card-item" draggable="true" data-img="giothoi.png">
+                    <img class="card-img" src="giothoi.png" alt="Gió thổi">
+                </div>
+                <div class="card-item" draggable="true" data-img="mayngu.png">
+                    <img class="card-img" src="mayngu.png" alt="Mây ngủ">
+                </div>
+                <div class="card-item" draggable="true" data-img="nguoituyet.png">
+                    <img class="card-img" src="nguoituyet.png" alt="Người tuyết">
+                </div>
+                <div class="card-item" draggable="true" data-img="cogaideokinh.png">
+                    <img class="card-img" src="cogaideokinh.png" alt="Cô gái">
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="tabs">
+                <button class="tab-btn active" onclick="setBoard('b7x2')">7 Cột x 2 Hàng (14 ô)</button>
+                <button class="tab-btn" onclick="setBoard('b8x2')">8 Cột x 2 Hàng (16 ô)</button>
+                <button class="tab-btn" onclick="setBoard('b5x2')">5 Cột x 2 Hàng (10 ô)</button>
+                <button class="tab-btn" onclick="setBoard('b4x2')">4 Cột x 2 Hàng (8 ô)</button>
+                <button class="tab-btn" onclick="setBoard('b4x3')">4 Cột x 3 Hàng (12 ô)</button>
+                <button class="tab-btn" onclick="setBoard('b6x3')">6 Cột x 3 Hàng (18 ô)</button>
+                <button class="tab-btn" onclick="setBoard('b8x3')">8 Cột x 3 Hàng (24 ô)</button>
+            </div>
+
+            <div class="reset-area">
+                <button class="reset-btn" onclick="clearBoard()">XÓA HẾT BẢNG (VÁN MỚI)</button>
+            </div>
+
+            <div id="b7x2" class="board-container active"><table class="grid-table">
+                <tr><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td></tr>
+                <tr><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td></tr>
+            </table></div>
+
+            <div id="b8x2" class="board-container"><table class="grid-table">
+                <tr><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td></tr>
+                <tr><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td></tr>
+            </table></div>
+
+            <div id="b5x2" class="board-container"><table class="grid-table">
+                <tr><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td></tr>
+                <tr><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td></tr>
+            </table></div>
+
+            <div id="b4x2" class="board-container"><table class="grid-table">
+                <tr><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td></tr>
+                <tr><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td></tr>
+            </table></div>
+
+            <div id="b4x3" class="board-container"><table class="grid-table">
+                <tr><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td></tr>
+                <tr><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td></tr>
+                <tr><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td></tr>
+            </table></div>
+            
+            <div id="b6x3" class="board-container"><table class="grid-table">
+                <tr><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td></tr>
+                <tr><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td></tr>
+                <tr><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td></tr>
+            </table></div>
+
+            <div id="b8x3" class="board-container"><table class="grid-table">
+                <tr><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td></tr>
+                <tr><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td></tr>
+                <tr><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td></tr>
+            </table></div>
+        </div>
+    </div>
+
+    <script>
+        let currentDrag = null;
+
+        document.querySelectorAll('.card-item').forEach(card => {
+            card.addEventListener('dragstart', (e) => {
+                currentDrag = card.dataset.img;
+            });
+        });
+
+        document.querySelectorAll('.cell').forEach(cell => {
+            cell.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                cell.classList.add('hover');
+            });
+            cell.addEventListener('dragleave', () => cell.classList.remove('hover'));
+            cell.addEventListener('drop', (e) => {
+                e.preventDefault();
+                cell.classList.remove('hover');
+                if (!currentDrag) return;
+
+                cell.innerHTML = '';
+                const card = document.createElement('div');
+                card.className = 'placed-card';
+                // Đã xóa hoàn toàn div .card-name ở đây
+                card.innerHTML = `<img class="card-img" src="${currentDrag}">
+                                  <div class="close">✕</div>`;
+                
+                card.onclick = () => cell.innerHTML = '';
+                cell.appendChild(card);
+            });
+        });
+
+        function setBoard(id) {
+            document.querySelectorAll('.board-container').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        function clearBoard() {
+            document.querySelector('.board-container.active').querySelectorAll('.cell').forEach(c => c.innerHTML = '');
+        }
+    </script>
+</body>
+</html>
